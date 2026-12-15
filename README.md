@@ -1,10 +1,18 @@
 # Jarvis
 
-A voice-first desktop assistant I've been building for myself, loosely inspired by the one in the Iron Man films. You talk to it (or type), it answers out loud, and it can drive its own HUD: open a map, follow live aircraft, show the news, look at your desk through a webcam, and so on.
+A voice-first desktop assistant I've been building for myself, inspired by the Jarvis from the Iron Man films and by Huw Prosser's Jarvis. You talk to it (or type), it answers out loud, and it can drive its own HUD: open a map, follow live aircraft, show the news, look at your desk through a webcam, and so on.
 
-It's a hobby project, not a product. I'm a first-year Electrical Engineering student at TU Delft and this is where most of my evenings went this term. It's on GitHub so other people can read the code and borrow bits of it. It's **not** a polished thing you install and forget about.
+This is the 8th version of Jarvis. I've been building him from scratch since 2019. It started out as a simple Python script with a tkinter window, the WolframAlpha API and pyttsx3 for text-to-speech, and over the years it has grown into what it is now: a FastAPI server, an LLM through OpenRouter, faster-whisper for speech-to-text, Piper for the voice, and a Tauri HUD.
+
+It's a hobby project, not a product. I'm a first-year Electrical Engineering student at TU Delft, and this latest rewrite took most of my evenings this term. It's on GitHub so other people can read the code and borrow bits of it. It's **not** a polished thing you install and forget about.
 
 **Status: v8.2.0, shipped as-is.** It works day to day for me, but there are known open issues (see [Known limitations](#known-limitations)).
+
+## A bit of history
+
+- **2019**: I started building Jarvis from scratch.
+- **The first version**: a simple Python script with tkinter, the WolframAlpha API and pyttsx3.
+- **Version 8**: now a FastAPI server with an LLM through OpenRouter, faster-whisper, Piper and a Tauri HUD. 8.2.0 is the first public release.
 
 ![Main HUD](docs/screenshots/02-hud.png)
 

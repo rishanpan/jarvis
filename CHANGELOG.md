@@ -2,6 +2,8 @@
 
 Only the versions that matter are listed here. Earlier versions lived in a private repo and I've squashed their history.
 
+Jarvis started in 2019 as a small Python script with tkinter, the WolframAlpha API and pyttsx3. This is the 8th version, and this latest rewrite is the one I've been working on this term.
+
 ## 8.2.0 - 2026-12-15
 
 First public release, shipped as-is.
