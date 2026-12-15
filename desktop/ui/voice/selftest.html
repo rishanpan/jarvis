@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Wake word self-test</title>
+    <style>
+      body { background: #060b14; color: #cfe6f7; font: 14px/1.5 Consolas, monospace; padding: 24px; }
+      pre { white-space: pre-wrap; }
+      .ok { color: #63f5a6; }
+      .bad { color: #ff6b7f; }
+    </style>
+  </head>
+  <body>
+    <!--
+      Offline check for the ONNX wake word. Loads the same module the app loads,
+      pushes fixture WAVs through it, and writes JSON into #out / window.__RESULT__
+      so qa/test_voice_e2e.py can assert on it from Chromium.
+
+      Open with the app/ui directory as the document root:
+        python3 -m http.server -d app/ui 8099
+        http://127.0.0.1:8099/voice/selftest.html
+    -->
+    <h1>Wake word self-test</h1>
+    <pre id="out">loading…</pre>
+    <script type="module">
+      import { WakeWord, scoreClip } from './wakeword.js';
+      import { decodeWav } from './mic.js';
+
+      const out = document.getElementById('out');
+      const lines = [];
+      const result = { cases: [], threshold: 0.55, ok: false, error: null };
+
+      function line(text, kind = '') {
+        lines.push(`<span class="${kind}">${text}</span>`);
+        out.innerHTML = lines.join('\n');
+      }
+
+      async function run() {
+        const wake = new WakeWord();
+        await wake.load();
+        line(`ort ${window.ort?.env?.versions?.web || '?'} · models loaded`);
+        // `expect` is what the detector must do. A bare "Jarvis" is listed with
+        // expect=false because openWakeWord ships no bare-name model: this case
+        // documents the limitation instead of pretending it passes.
+        const cases = [
+          ['hey-jarvis', true],
+          ['jarvis-only', false],
+          ['control-weather', false],
+          ['control-jarvis-about', false],
+        ];
+        for (const [name, expect] of cases) {
+          const response = await fetch(`../qa-fixtures/${name}-16k.wav`);
+          if (!response.ok) throw new Error(`fixture ${name}: HTTP ${response.status}`);
+          const { samples } = decodeWav(new Uint8Array(await response.arrayBuffer()));
+          const peak = await scoreClip(wake, samples);
+          const fired = peak >= result.threshold;
+          const pass = fired === expect;
+          result.cases.push({ name, peak: Number(peak.toFixed(4)), expect, fired, pass });
+          line(`${pass ? 'PASS' : 'FAIL'} ${name.padEnd(20)} peak=${peak.toFixed(3)} fired=${fired} expect=${expect}`, pass ? 'ok' : 'bad');
+        }
+        result.ok = result.cases.every((c) => c.pass);
+        line(result.ok ? '\nALL WAKE WORD CASES PASS' : '\nWAKE WORD FAILURES', result.ok ? 'ok' : 'bad');
+        window.__RESULT__ = result;
+      }
+
+      run().catch((error) => {
+        result.error = String(error?.stack || error);
+        line(`ERROR ${result.error}`, 'bad');
+        window.__RESULT__ = result;
+      });
+    </script>
+  </body>
+</html>

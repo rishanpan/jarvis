@@ -1,0 +1,14 @@
+{
+  "name": "jarvis-desktop",
+  "private": true,
+  "version": "8.2.0",
+  "description": "Jarvis desktop shell (Tauri 2)",
+  "scripts": {
+    "tauri": "tauri",
+    "build:windows": "tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis",
+    "dev": "tauri dev"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.1.0"
+  }
+}

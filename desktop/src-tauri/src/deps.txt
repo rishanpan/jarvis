@@ -1,0 +1,18 @@
+# Cargo.toml dependencies compatible with x86_64-pc-windows-msvc + cargo-xwin
+[dependencies]
+anyhow = "1.0"
+axum = "0.7"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+log = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sysinfo = "0.32"
+tokio = { version = "1.40", features = ["rt-multi-thread", "net", "sync", "time", "macros"] }
+tower-http = { version = "0.6", features = ["cors"] }
+xcap = "0.5"
+
+[dev-dependencies]
+tokio = { version = "1.40", features = ["rt-multi-thread", "net", "sync", "time", "macros", "test-util"] }
+tower = { version = "0.5", features = ["util"] }

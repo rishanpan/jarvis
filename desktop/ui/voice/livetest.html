@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Jarvis voice loop — live test</title>
+    <style>
+      :root { color-scheme: dark; }
+      body {
+        margin: 0; padding: 28px; background: #060b14; color: #cfe6f7;
+        font: 14px/1.6 Consolas, "Segoe UI", monospace;
+      }
+      h1 { font-size: 18px; letter-spacing: .18em; color: #55c7ff; margin: 0 0 18px; }
+      .panel { border: 1px solid #17324a; padding: 16px; margin-bottom: 14px; max-width: 980px; }
+      .row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+      button {
+        background: #0b1524; color: #cfe6f7; border: 1px solid #2b5372;
+        padding: 8px 14px; font: inherit; cursor: pointer; letter-spacing: .08em;
+      }
+      button:hover { border-color: #55c7ff; color: #fff; }
+      button[data-on="1"] { border-color: #63f5a6; color: #63f5a6; }
+      #state { font-size: 20px; letter-spacing: .22em; color: #55c7ff; }
+      #level { height: 8px; width: 260px; background: #0b1524; border: 1px solid #17324a; }
+      #level > i { display: block; height: 100%; width: 0; background: #55c7ff; transition: width 60ms linear; }
+      .muted { color: #6b8aa3; }
+      .ok { color: #63f5a6; }
+      .bad { color: #ff6b7f; }
+      pre { white-space: pre-wrap; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <!--
+      The desktop voice loop, running for real: real microphone permission, real
+      VAD, real wake word, real /v1/utterance and /v1/audio/speech.
+
+      This page exists so the loop can be tested and demonstrated without the
+      2.5 MB baseline UI in the way. qa/test_voice_loop.py drives it in Chromium
+      with a fake microphone; qa/screenshots.py photographs it.
+
+      Serve from app/ui:  python3 tools/dev-server.py --ui . --api http://127.0.0.1:8761
+    -->
+    <h1>JARVIS · VOICE LOOP</h1>
+
+    <div class="panel">
+      <div class="row">
+        <span id="state">STANDBY</span>
+        <div id="level"><i></i></div>
+        <button id="ptt">PUSH TO TALK <span class="muted">(Alt+J)</span></button>
+        <button id="wake">WAKE WORD</button>
+        <button id="barge">SPEAK A LONG REPLY</button>
+      </div>
+      <p class="muted" id="hint">Hold the button (or Alt+J), speak, release. Wake word is “Hey Jarvis”.</p>
+    </div>
+
+    <div class="panel">
+      <div class="row"><strong>Wake score</strong> <span id="score" class="muted">—</span>
+        <strong>turns</strong> <span id="turns">0</span>
+        <strong>barge-ins</strong> <span id="barges">0</span>
+        <strong>first audio</strong> <span id="firstaudio">—</span></div>
+    </div>
+
+    <div class="panel"><pre id="log"></pre></div>
+
+    <script type="module">
+      import { Speaker } from '../src/audio.js';
+      import * as api from '../src/api.js';
+      import { loadConfig, config } from '../src/config.js';
+      import { createVoice } from './index.js';
+
+      const $ = (id) => document.getElementById(id);
+      const log = [];
+      const write = (text, kind = '') => {
+        log.push({ at: Date.now(), text, kind });
+        $('log').innerHTML = log
+          .slice(-40)
+          .map((line) => `<span class="${line.kind}">${line.text}</span>`)
+          .join('\n');
+      };
+
+      window.__voiceLog = log;
+
+      const speaker = new Speaker({
+        onLevel: (level) => {
+          $('level').firstElementChild.style.width = `${Math.round(level * 100)}%`;
+        },
+      });
+
+      await loadConfig();
+      // The harness injects window.__JARVIS_CONFIG__; a human can pair from the
+      // app itself. Either way the token is in config by now.
+
+      const voice = createVoice({
+        speaker,
+        utterance: async (wav) => {
+          const result = await api.utterance(wav);
+          window.__lastUtterance = result; // kept for the QA probe
+          return result;
+        },
+        speech: (text) => api.speech(text),
+        command: () => {},
+        onState: (state) => {
+          $('state').textContent = state.toUpperCase();
+          write(`state → ${state}`);
+        },
+        onLevel: (level) => {
+          $('level').firstElementChild.style.width = `${Math.round(level * 100)}%`;
+        },
+        onTranscript: (text) => write(`you: ${text}`),
+        onNotice: (text) => write(text, 'bad'),
+        wakeWord: new URL(location.href).searchParams.get('wake') === '1',
+        onWakeScore: (score) => {
+          $('score').textContent = score.toFixed(3);
+        },
+      });
+
+      window.__voice = voice;
+      window.__speaker = speaker;
+      window.__api = api;
+
+      await voice.start();
+      write(`microphone open · wake word ${voice.wakeEnabled ? 'loading' : 'off'}`);
+      setInterval(() => {
+        $('turns').textContent = voice.stats.turns;
+        $('barges').textContent = voice.stats.bargeIns;
+        $('firstaudio').textContent = voice.stats.lastFirstAudioMs
+          ? `${voice.stats.lastFirstAudioMs} ms`
+          : '—';
+      }, 250);
+
+      const ptt = $('ptt');
+      ptt.addEventListener('pointerdown', (event) => {
+        event.preventDefault();
+        voice.hold();
+        ptt.dataset.on = '1';
+      });
+      ptt.addEventListener('pointerup', () => {
+        voice.release();
+        ptt.dataset.on = '0';
+      });
+
+      $('wake').addEventListener('click', async () => {
+        const on = !voice.wakeEnabled;
+        if (on) {
+          const detector = await voice.loadWake();
+          if (!detector) {
+            write('wake word model missing', 'bad');
+            return;
+          }
+        }
+        voice.setWakeEnabled(on);
+        $('wake').dataset.on = on ? '1' : '0';
+        write(`wake word ${on ? 'armed' : 'off'}`);
+      });
+
+      $('barge').addEventListener('click', () => {
+        voice.bargeIn = true;
+        voice.speak(
+          'This is a deliberately long answer so that talking over it is easy to test. ' +
+            'There are four rooms on the ground floor. The kitchen faces the garden. ' +
+            'The hallway connects the front door to the stairs. ' +
+            'The living room has the large window. ' +
+            'The study is the smallest room and also the quietest.',
+        );
+      });
+
+      window.__voiceReady = true;
+    </script>
+  </body>
+</html>

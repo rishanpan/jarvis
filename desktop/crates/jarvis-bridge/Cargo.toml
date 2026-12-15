@@ -1,0 +1,36 @@
+[package]
+name = "jarvis-bridge"
+version = "0.1.0"
+edition = "2021"
+description = "1:1 Rust port of the Jarvis local HTTP bridge"
+
+[dependencies]
+anyhow = "1.0"
+axum = "0.7"
+bytes = "1.7"
+flate2 = "1.0"
+futures-util = "0.3"
+http = "1.1"
+roxmltree = "0.20"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.39", features = ["rt-multi-thread", "macros", "net", "sync", "time", "fs"] }
+tower = "0.5"
+env_logger = "0.11"
+log = "0.4"
+
+# Windows: Schannel (native-tls), so certificate verification uses the Windows
+# trust store. rustls + webpki-roots does not build a path through Let's Encrypt's
+# Generation Y cross-sign (leaf <- YE1 <- Root YE <- X2 <- X1), which broke
+# api.adsb.lol and the sign-in call on a real PC. Linux keeps rustls so `cargo
+# test` here does not need OpenSSL headers.
+[target.'cfg(windows)'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["native-tls", "json", "stream"] }
+windows-sys = { version = "0.59", features = ["Win32_System_SystemInformation"] }
+
+[target.'cfg(not(windows))'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"

@@ -1,0 +1,84 @@
+[package]
+name = "jarvis"
+version = "8.2.0"
+description = "Jarvis — voice-first desktop assistant"
+authors = ["Rishan Pancham"]
+edition = "2021"
+rust-version = "1.77"
+publisher = "Rishan Pancham"
+copyright = "© 2026 Rishan Pancham"
+
+[lib]
+name = "jarvis_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-log = "2"
+# default features pull rustls into the Windows graph for the updater's own
+# downloads; native-tls + system-proxy keeps every TLS handshake on Schannel.
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy", "zip"] }
+tauri-plugin-process = "2"
+x509-parser = "0.16"
+# The Doctor's TLS step. On the Windows target this is Schannel, the same
+# verifier the app itself uses, so the report shows what the app will experience.
+native-tls = "0.2"
+tokio-tungstenite = { version = "0.24", features = ["native-tls"] }
+keyring = { version = "3", features = ["windows-native"] }
+jarvis-bridge = { path = "../crates/jarvis-bridge" }
+# Native PC control: policy, path, approval and audit rules live in this crate
+# so they are unit-tested without Tauri. See crates/jarvis-operator.
+jarvis-operator = { path = "../crates/jarvis-operator" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+log = "0.4"
+env_logger = "0.11"
+base64 = "0.22"
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+tokio = { version = "1.40", features = ["rt-multi-thread", "net", "sync", "time", "macros"] }
+xcap = "0.5"
+# `system.stats` is answered by the client, so the client needs the machine's own
+# numbers. 0.32 is the version already in the local cargo cache.
+sysinfo = "0.32"
+
+# See crates/jarvis-bridge/Cargo.toml: Windows uses Schannel via native-tls for
+# the Windows trust store; Linux keeps rustls so tests build without OpenSSL.
+[target.'cfg(windows)'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["native-tls", "json"] }
+winreg = "0.52"
+
+# tauri-plugin-updater links its own reqwest (0.13), and `configure_client` hands
+# you that crate's ClientBuilder, so its Certificate type is the only one it will
+# accept. Renamed rather than upgraded: the app's own HTTP client stays on 0.12,
+# and this exists only for the test-only trust anchor in `update_builder`.
+updater_reqwest = { package = "reqwest", version = "0.13", default-features = false, features = ["native-tls"] }
+
+[target.'cfg(not(windows))'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+
+[dev-dependencies]
+tokio = { version = "1.40", features = ["rt-multi-thread", "net", "sync", "time", "macros", "test-util"] }
+tower = { version = "0.5", features = ["util"] }
+
+[features]
+# this feature is used for production builds where `devPath` points to the filesystem
+# DO NOT REMOVE!!
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

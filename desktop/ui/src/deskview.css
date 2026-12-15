@@ -1,0 +1,259 @@
+/* Deskview · environmental composition from the supplied DeskView2 and ROSE footage.
+   The camera and its detection marks are separate from persistent UI chrome. */
+.desktop:has(.v18-desk) .v18-desk {
+  --desk-ink: #e4f3fc;
+  --desk-secondary: #afc8d6;
+  --desk-rail: clamp(150px, 17.5vw, 270px);
+  --desk-feed-top: clamp(72px, 8.5%, 104px);
+  --desk-feed-bottom: max(15%, 164px);
+  inset: 0;
+  display: block;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--desk-ink);
+  background: radial-gradient(ellipse at 42% 45%, #0c202a 1%, #070f17 61%, #050a11 100%);
+}
+.v18-desk::before {
+  display: block;
+  z-index: 1;
+  background-image: linear-gradient(#85bdde13 1px, transparent 1px), linear-gradient(90deg, #85bdde13 1px, transparent 1px);
+  background-size: 30px 30px;
+  opacity: .73;
+}
+.v18-desk .desk-feed {
+  position: absolute;
+  inset: var(--desk-feed-top) 4% var(--desk-feed-bottom) 2.5%;
+  width: auto;
+  height: auto;
+  align-self: stretch;
+  z-index: 2;
+  overflow: hidden;
+  isolation: isolate;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.v18-desk .desk-feed::after {
+  z-index: 1;
+  background: none;
+}
+.v18-desk .desk-feed video.desk-video {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  transform: none;
+  object-fit: cover;
+  filter: saturate(.72) brightness(.84) contrast(1.05);
+  background: transparent;
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 90%, transparent),
+    linear-gradient(0deg, transparent, #000 15%, #000 87%, transparent);
+  mask-composite: intersect;
+}
+.v18-desk.screen-mode .desk-feed video.desk-video {
+  object-fit: contain;
+  filter: none;
+  mask-image: none;
+}
+.v18-desk.screen-mode .desk-feed::after { display: none; }
+.v18-desk .desk-bracket {
+  background-size: 30px 30px;
+  background-position: center;
+  opacity: .55;
+  mask-image: radial-gradient(ellipse at center, #000 15%, transparent 75%);
+}
+.v18-desk .desk-meta {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  left: clamp(12px, 4%, 62px);
+  top: clamp(12px, 3.2%, 30px);
+  max-width: none;
+  color: var(--desk-ink);
+  font: 600 11px/1.2 var(--mono);
+  letter-spacing: .12em;
+  z-index: 5;
+}
+.desk-mode-mark {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--accent);
+  transform: rotate(45deg);
+}
+.desk-signal { color: var(--desk-secondary); padding-left: 9px; border-left: 1px solid #6c93a2; font-weight: 400; }
+
+/* 8.2 §7 live detection: a model running on this machine, and the badge says so.
+   The counter is the honest bit — 0 objects, a slow rate, or STOPPED all show. */
+.desk-detect-badge {
+  color: #8fe6ff;
+  border: 1px solid #2d7f9e;
+  background: #08151fcc;
+  padding: 2px 6px;
+  letter-spacing: .12em;
+  font-weight: 500;
+}
+.desk-detect-badge[hidden] { display: none; }
+.v18-desk .desk-quick {
+  top: clamp(9px, 2.4%, 23px);
+  right: clamp(10px, 2.4%, 42px);
+  z-index: 7;
+}
+.v18-desk .desk-quick #jr-desk-identify {
+  width: auto;
+  min-height: 32px;
+  padding-inline: 10px;
+  white-space: nowrap;
+}
+.v18-desk button:disabled { opacity: .65; cursor: default; }
+.v18-desk button:focus-visible, .v18-desk select:focus-visible, .desk-context a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.v18-desk .desk-controls {
+  inset: clamp(49px, 7.8%, 72px) clamp(10px, 2.4%, 42px) auto auto;
+  transform: none;
+  margin: 0;
+  width: min(292px, 89%);
+  max-width: 89%;
+  z-index: 8;
+  justify-content: flex-start;
+  box-shadow: 0 8px 26px #0008;
+}
+.v18-desk .desk-controls select[data-dev] { min-width: 0; flex: 1 1 150px; }
+.v18-desk [hidden] { display: none !important; }
+.desk-readout {
+  position: absolute;
+  left: clamp(12px, 4%, 62px);
+  top: calc(clamp(12px, 3.2%, 30px) + 20px);
+  max-width: min(70%, 560px);
+  z-index: 5;
+  pointer-events: none;
+}
+.v18-desk .desk-readout .desk-info, .desk-result-status {
+  position: static;
+  max-width: none;
+  color: var(--desk-secondary);
+  font: 10px/1.4 var(--mono);
+  text-shadow: 0 1px 5px #000;
+  overflow-wrap: anywhere;
+}
+.desk-result-status { color: var(--desk-ink); margin-bottom: 4px; }
+.desk-result-status:empty { display: none; }
+.v18-desk .desk-empty { background: none; }
+.desk-detections { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+.desk-detection {
+  position: absolute;
+  color: var(--desk-ink);
+  border: 1px solid var(--accent);
+  box-shadow: 0 3px 14px rgba(var(--rgb), .3), inset 0 0 12px rgba(var(--rgb), .16);
+}
+.desk-detection span {
+  position: absolute;
+  left: -1px;
+  top: 0;
+  color: #f0f9ff;
+  background: #071623;
+  padding: 3px 5px;
+  white-space: nowrap;
+  font: 10px var(--mono);
+}
+
+/* Iron Man HUD treatment for the live local boxes: a thin cyan frame with bracket
+   corners that follow the object, and a label chip that carries the model's own
+   confidence instead of a made-up one. Transitions are on the same node across
+   ticks (see syncBox), so a moving object glides rather than snapping. */
+.desk-detection.is-live {
+  border-color: #4fd0ffcc;
+  box-shadow: 0 0 14px #35b6ff2e, inset 0 0 18px #35b6ff1a;
+  transition: left .14s linear, top .14s linear, width .14s linear, height .14s linear;
+  will-change: left, top, width, height;
+}
+.desk-detection.is-live::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background:
+    linear-gradient(#7fe3ff, #7fe3ff) left top / 11px 2px no-repeat,
+    linear-gradient(#7fe3ff, #7fe3ff) left top / 2px 11px no-repeat,
+    linear-gradient(#7fe3ff, #7fe3ff) right top / 11px 2px no-repeat,
+    linear-gradient(#7fe3ff, #7fe3ff) right top / 2px 11px no-repeat,
+    linear-gradient(#7fe3ff, #7fe3ff) left bottom / 11px 2px no-repeat,
+    linear-gradient(#7fe3ff, #7fe3ff) left bottom / 2px 11px no-repeat,
+    linear-gradient(#7fe3ff, #7fe3ff) right bottom / 11px 2px no-repeat,
+    linear-gradient(#7fe3ff, #7fe3ff) right bottom / 2px 11px no-repeat;
+}
+.desk-detection.is-live span {
+  top: -19px;
+  left: -2px;
+  color: #dff6ff;
+  background: #06202ee6;
+  border: 1px solid #3fbfe6;
+  border-bottom: 0;
+  padding: 2px 5px;
+  letter-spacing: .05em;
+  text-shadow: 0 0 8px #5fd0ff88;
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-detection.is-live { transition: none; }
+}
+.desk-context {
+  position: absolute;
+  z-index: 6;
+  inset: calc(var(--desk-feed-top) + 12px) 2.4% max(21%, 185px) 2.4%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+.desk-context-a, .desk-context-b {
+  display: grid;
+  gap: 10px;
+  width: var(--desk-rail);
+  max-height: 100%;
+  overflow: auto;
+  scrollbar-color: #537182 #0a1620;
+  scrollbar-width: thin;
+  align-content: start;
+}
+.desk-context section {
+  pointer-events: auto;
+  padding: 9px 10px;
+  border: 1px solid #6fa7bd;
+  background: #08131dec;
+  overflow-wrap: anywhere;
+  box-shadow: 0 6px 20px #0008;
+}
+.desk-context h2 {
+  margin: 0 0 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #79a9ba66;
+  color: var(--desk-ink);
+  font: 600 11px/1.35 var(--mono);
+  letter-spacing: .065em;
+  text-transform: uppercase;
+}
+.desk-context p { margin: 5px 0 0; color: var(--desk-secondary); font: 12px/1.45 'Poppins', 'Segoe UI', sans-serif; }
+.desk-context a { color: #c4eeff; text-underline-offset: .15em; }
+@media (max-width: 700px) {
+  .v18-desk .desk-meta { font-size: 9px; gap: 6px; top: 18px; }
+  .desk-mode-mark { width: 6px; height: 6px; }
+  .desk-signal { padding-left: 6px; }
+  .desk-readout { top: 41px; }
+  .v18-desk .desk-feed { inset: 72px 6px max(144px); }
+  .desk-context { inset: auto 11px max(150px); max-height: 28%; align-items: stretch; }
+  .desk-context-a, .desk-context-b { flex: 1 1 0; min-width: 0; }
+  .desk-context-a:empty, .desk-context-b:empty { display: none; }
+}
+@media (max-width: 360px) {
+  .desk-meta .desk-signal { display: none; }
+}
+@media (max-width:700px) and (orientation:portrait) {
+  .v18-desk .desk-feed video.desk-video { object-fit: contain; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v18-desk { animation: none; }
+}

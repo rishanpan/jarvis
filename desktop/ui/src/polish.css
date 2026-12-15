@@ -1,0 +1,1064 @@
+/* v7 polish layer. Rishan's angular HUD stays the design language: 1px borders,
+   square corners, corner marks, monospace labels. What is added is the state the
+   prototype never had — a real connection indicator, focus rings you can see,
+   toasts that stack, and the desk/screen windows. shadcn primitives were used for
+   behaviour (focus trap, escape-to-close, roving tabindex in menus) but restyled
+   here so nothing looks like default shadcn. */
+
+:root {
+  --jr-ok: #55e0a3;
+  --jr-warn: #ffc861;
+  --jr-bad: #ff547e;
+  --jr-line: rgba(85, 199, 255, 0.42);
+  --jr-line-dim: rgba(85, 199, 255, 0.16);
+  --jr-sunken: rgba(4, 9, 16, 0.72);
+}
+
+/* The footer carries the connection state; the pill is a fault indicator only. */
+#jr-foot-link { letter-spacing: 0.14em; }
+#jr-foot-link[data-state='online'] { color: var(--jr-ok); }
+#jr-foot-link[data-state='connecting'] { color: var(--jr-warn); }
+#jr-foot-link[data-state='offline'],
+#jr-foot-link[data-state='blocked'] { color: var(--jr-bad); }
+
+/* The link pill is the app's heartbeat. Bottom-left so it never fights the core
+   (bottom-right when docked) or the dock. */
+#jr-link {
+  position: fixed;
+  left: 18px;
+  bottom: 42px; /* clear of the baseline footer line */
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 8px;
+  background: var(--jr-sunken);
+  border: 1px solid var(--jr-line-dim);
+  border-left: 2px solid var(--jr-line-dim);
+  font: 600 10px/1 Consolas, ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  backdrop-filter: blur(8px);
+  transition: border-color 160ms ease, color 160ms ease;
+}
+#jr-link i {
+  width: 6px;
+  height: 6px;
+  background: var(--muted);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+#jr-link[data-state='online'] {
+  border-left-color: var(--jr-ok);
+  color: var(--ink);
+}
+#jr-link[data-state='online'] i {
+  background: var(--jr-ok);
+  animation: jr-pulse 2.4s ease-in-out infinite;
+}
+#jr-link[data-state='connecting'] {
+  border-left-color: var(--jr-warn);
+  color: var(--jr-warn);
+}
+#jr-link[data-state='connecting'] i {
+  background: var(--jr-warn);
+  animation: jr-pulse 900ms ease-in-out infinite;
+}
+#jr-link[data-state='offline'],
+#jr-link[data-state='blocked'] {
+  border-left-color: var(--jr-bad);
+  color: var(--jr-bad);
+}
+#jr-link[data-state='offline'] i,
+#jr-link[data-state='blocked'] i {
+  background: var(--jr-bad);
+}
+
+@keyframes jr-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Focus: the prototype removed outlines. A desktop app has to show focus for
+   keyboard users, so put a 1px accent ring back — HUD-consistent, not a glow. */
+:where(button, [role='button'], a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Toasts: stacked, square, one line each. */
+.jr-toast-stack {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.jr-toast {
+  min-width: 220px;
+  max-width: 380px;
+  padding: 9px 12px;
+  background: var(--jr-sunken);
+  border: 1px solid var(--jr-line);
+  border-left: 2px solid var(--accent);
+  color: var(--ink);
+  font: 500 12px/1.4 'Segoe UI', system-ui, sans-serif;
+  backdrop-filter: blur(10px);
+  animation: jr-toast-in 180ms ease-out;
+}
+.jr-toast[data-kind='error'] { border-left-color: var(--jr-bad); }
+@keyframes jr-toast-in {
+  from { opacity: 0; transform: translateX(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Desk + screen windows */
+.jr-desk {
+  position: relative;
+  border: 1px solid var(--jr-line-dim);
+  background: #04070c;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+.jr-desk video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.jr-desk-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: linear-gradient(transparent, rgba(3, 7, 12, 0.85));
+  font: 600 10px/1 Consolas, monospace;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.jr-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.jr-row > span { color: var(--muted); font-size: 12px; }
+.jr-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 6px 0;
+}
+.jr-section { border-top: 1px solid var(--jr-line-dim); padding: 6px 0; }
+.jr-section b {
+  display: block;
+  font: 600 10px/1.6 Consolas, monospace;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.jr-section p { margin: 2px 0 0; font-size: 12px; color: var(--ink); }
+
+/* Research windows fanned to the right get a corner mark so they read as
+   "Jarvis is annotating the screen", not as another app window. */
+.jr-research-window { border-color: var(--jr-line); }
+.jr-research-window::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: -1px;
+  width: 10px;
+  height: 10px;
+  border-top: 1px solid var(--accent);
+  border-right: 1px solid var(--accent);
+}
+
+.jr-screen-banner {
+  padding: 6px 10px;
+  border: 1px solid var(--jr-bad);
+  color: var(--jr-bad);
+  font: 600 10px/1.4 Consolas, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+/* Settings block */
+.jr-settings { border-top: 1px solid var(--jr-line-dim); margin-top: 12px; padding-top: 8px; }
+.jr-settings h4 {
+  font: 600 10px/1.6 Consolas, monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 12px 0 4px;
+}
+.jr-settings .jr-row { justify-content: space-between; margin: 4px 0; }
+.jr-settings code { color: var(--ink); font-size: 11px; }
+.jr-settings input[type='text'], .jr-settings input:not([type]),
+.jr-settings select {
+  background: var(--jr-sunken);
+  border: 1px solid var(--jr-line-dim);
+  color: var(--ink);
+  font: inherit;
+  padding: 4px 6px;
+  min-width: 140px;
+}
+.jr-danger { border-color: var(--jr-bad) !important; color: var(--jr-bad) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  #jr-link i, .jr-toast { animation: none !important; }
+  * { transition-duration: 1ms !important; }
+}
+
+/* Map presets: the places he actually navigates between. Square chips so they
+   read as part of the HUD, not as a toolbar borrowed from another app. */
+.jr-presets {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.jr-preset {
+  padding: 5px 9px;
+  background: rgba(4, 9, 16, 0.78);
+  border: 1px solid var(--jr-line-dim);
+  color: var(--muted);
+  font: 600 10px/1 Consolas, ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease;
+}
+.jr-preset:hover { border-color: var(--accent); color: var(--ink); }
+.jr-preset:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+/* Palette selection: the baseline had no visible roving focus. */
+.v18-list button[aria-selected='true'],
+.v18-list button.jr-selected {
+  border-color: var(--accent) !important;
+  color: var(--ink) !important;
+  background: rgba(85, 199, 255, 0.08) !important;
+}
+
+/* Frameless-window controls (shell only; never rendered in a browser). */
+/* The drag strip: invisible except for its controls, so the HUD stays clean
+   while the frameless window can still be moved and closed. */
+#jr-chrome {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  padding-right: 8px;
+  -webkit-app-region: drag;
+}
+#jr-chrome .jr-winbtn { -webkit-app-region: no-drag; }
+.jr-winbtn {
+  width: 26px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+  font: 12px/1 'Segoe UI', system-ui, sans-serif;
+  cursor: pointer;
+}
+.jr-winbtn:hover { border-color: var(--jr-line-dim); color: var(--ink); }
+.jr-winbtn-close:hover { border-color: var(--jr-bad); color: var(--jr-bad); }
+
+/* ---------------------------------------------------------------- captions
+   Rishan's CarterUI reference: lines under the core, mechanical typing, blinking
+   caret. Timing is the audio's, not a fixed 1 s timer. Poppins is bundled in
+   ui/fonts (see src/fonts.css) — never a CDN.
+
+   Two shapes, one element, switched by data-mode:
+     below-core : centred glass card under Jarvis, roomy, for the main view
+     docked     : compact strip in the bottom-left corner on any non-core view
+                  (map, workspace, news, research, desk, documents, settings), so
+                  it never sits over the middle of a map or a window */
+#jr-caption {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: max-content;
+  max-width: min(680px, calc(100% - 48px));
+  padding: 13px 24px 14px;
+  text-align: center;
+  font: 400 19px/1.38 'Poppins', 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: 0.012em;
+  color: var(--ink);
+  opacity: 0;
+  transition: opacity 220ms ease, transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(9, 20, 33, 0.72), rgba(5, 11, 20, 0.86));
+  border: 1px solid rgba(var(--rgb), 0.26);
+  box-shadow: 0 12px 38px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  backdrop-filter: blur(10px) saturate(125%);
+  -webkit-backdrop-filter: blur(10px) saturate(125%);
+  /* the same cut corner the HUD frame uses, so it reads as part of the shell */
+  clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 11px 100%, 0 calc(100% - 11px));
+}
+#jr-caption::before {
+  /* hairline accent tick, the HUD's one decoration */
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 10px;
+  height: 1px;
+  background: var(--accent);
+  opacity: 0.55;
+  transform: translateY(-50%);
+}
+#jr-caption.active { opacity: 1; }
+#jr-caption.done { opacity: 0.9; }
+/* 8.0 P0-10, after the clip in reference/rishan-demos: the caret is a thin
+   vertical stroke sitting after the newest character in the text flow, not a block. */
+#jr-caption .jr-caption-caret {
+  width: auto;
+  margin-left: 0.06em;
+  border-right: 0;
+  height: auto;
+  transform: none;
+  font-weight: 300;
+  color: var(--accent);
+}
+#jr-caption .jr-caption-caret::before { content: '|'; }
+/* P0-13 listening glow. A soft halo around the core that only exists while the
+   microphone is listening: intensity follows the real mic level (`--jr-mic`, 0..1 set by
+   main.js), it fades in and out inside 150 ms, and it lives on the core so the miniplayer
+   and any future docked variant inherit it without extra work. */
+body.jr-listening .core::after {
+  content: '';
+  position: absolute;
+  inset: -16%;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(circle,
+    rgba(var(--rgb), calc(0.12 + 0.34 * var(--jr-mic, 0))) 0%,
+    rgba(var(--rgb), calc(0.05 + 0.14 * var(--jr-mic, 0))) 46%,
+    rgba(var(--rgb), 0) 70%);
+  transform: scale(calc(0.95 + 0.12 * var(--jr-mic, 0)));
+  transition: opacity 140ms ease, transform 120ms ease;
+  animation: jr-listen-breathe 2.6s ease-in-out infinite;
+}
+.core::after { opacity: 0; transition: opacity 140ms ease; }
+body.jr-listening .core::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  body.jr-listening .core::after { animation: none; transition: none; }
+}
+@keyframes jr-listen-breathe {
+  0%, 100% { filter: blur(7px) brightness(0.95); }
+  50% { filter: blur(9px) brightness(1.12); }
+}
+
+/* Typewriter off (P0-11): a subtitle, not an effect — no caret. */
+#jr-caption.instant .jr-caption-caret { display: none; }
+
+.jr-caption-line {
+  display: inline-block;
+  max-width: 640px;
+  white-space: nowrap;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+/* Past one CarterUI line the caption wraps instead of scrolling sideways: a
+   desktop window has the width, and a jumpy caption is worse than a taller one. */
+.jr-caption-line.wrapped {
+  white-space: normal;
+  text-wrap: balance;
+}
+.jr-caption-text { white-space: pre-wrap; }
+
+.jr-caption-caret {
+  display: inline-block;
+  width: 0.42em;
+  margin-left: 0.08em;
+  border-right: 2px solid var(--accent);
+  height: 1.05em;
+  transform: translateY(0.12em);
+  animation: jr-caret 0.75s step-end infinite; /* CarterUI's cadence */
+}
+/* Text ahead of the voice: hold the caret steady, brighter, so it reads as
+   "waiting for the last words" rather than a stuck animation. */
+.jr-caption-caret.waiting { animation: none; opacity: 0.55; }
+
+/* V8.1 F02: the user's own words. A compact lower-centre line, not a card: no
+   border, two lines max, ~60 % width, pointer-transparent, and always on a timer.
+   It steps aside for menus/dialogs so it can never cover a clickable menu (E04). */
+.jr-user-line {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--status-h) + 58px);
+  transform: translateX(-50%) translateY(4px);
+  z-index: 45;
+  max-width: min(640px, 62vw);
+  padding: 3px 10px;
+  font: 400 15px/1.4 'Poppins', 'Segoe UI', system-ui, sans-serif;
+  color: #dceefb;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  background: none;
+  border: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease, transform 200ms ease;
+}
+.jr-user-line > span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.jr-user-line.active { opacity: 1; transform: translateX(-50%) translateY(0); }
+.jr-user-line[data-state='final'] { opacity: 0.85; }
+body.jr-menu-open .jr-user-line,
+body.jr-dialog-open .jr-user-line,
+body:has(#dockmenu:not([hidden])) .jr-user-line,
+body:has(.command.open) .jr-user-line,
+body:has(#jr-doctor) .jr-user-line,
+body:has(#jr-server) .jr-user-line,
+body:has(#jr-firstrun) .jr-user-line { opacity: 0 !important; }
+@media (max-width: 700px) {
+  .jr-user-line { max-width: 84vw; font-size: 13px; bottom: calc(var(--status-h) + 52px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jr-user-line { transition: opacity 120ms ease; transform: translateX(-50%); }
+}
+
+/* ------------------------------------------------- docked captions (strip)
+   Any view that is not the centred core. Small, cornered, out of the way, and
+   it disappears sooner than the main caption. */
+#jr-caption[data-mode='docked'] {
+  left: 24px;
+  right: auto;
+  top: auto !important;
+  /* V8.1 F01: a bare caption over a full-bleed surface, not a glass bar. The scrim
+     is a left-to-right fade with no edge, border or blur, so the map keeps its full
+     rect and the strip never reads as an opaque panel (SPEC §4.2 / A01). */
+  bottom: calc(var(--status-h) + 18px);
+  transform: none;
+  width: auto;
+  max-width: min(560px, 52vw);
+  padding: 4px 18px 6px 2px;
+  text-align: left;
+  font: 300 15px/1.45 'Poppins', 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: 0.008em;
+  color: #f2fbff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 2px 12px rgba(0, 0, 0, 0.8);
+  background: linear-gradient(90deg, rgba(3, 9, 15, 0.62) 0%, rgba(3, 9, 15, 0.3) 62%, rgba(3, 9, 15, 0) 100%);
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  /* above the view's own overlays (z 3-5), below the app's link chip and dialogs */
+  z-index: 46;
+  clip-path: none;
+}
+#jr-caption[data-mode='docked']::before { display: none; }
+#jr-caption[data-mode='docked'] .jr-caption-line {
+  display: -webkit-box;
+  max-width: none;
+  white-space: normal;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-wrap: pretty;
+}
+#jr-caption[data-mode='docked'] .jr-caption-caret {
+  border-right-width: 1.5px;
+  height: 1em;
+}
+#jr-caption[data-mode='docked'].done { opacity: 0.75; }
+
+/* The baseline transcript strip repeats the assistant's words in a centred box that
+   can land in the middle of a map or a window. While the caption is live it is
+   redundant, so it fades out; it comes back when the caption does. */
+.v18-transcript { transition: opacity 180ms ease; }
+body.jr-caption-live .v18-transcript { opacity: 0 !important; }
+
+
+/* A phone-width window: the card spans the width instead of guessing. */
+@media (max-width: 700px) {
+  #jr-caption {
+    max-width: calc(100% - 28px);
+    padding: 11px 16px 12px;
+    font-size: 16px;
+    clip-path: none;
+  }
+  #jr-caption::before { display: none; }
+  #jr-caption[data-mode='docked'] {
+    left: 12px;
+    right: 12px;
+    bottom: calc(var(--status-h) + 12px);
+    max-width: none;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-caption-caret { animation: none; border-color: var(--accent); }
+}
+
+/* ============================================================== 8.0 research (P0-5)
+   Independent panels, 1 px cyan hairlines, mono uppercase labels, no cards. A panel only
+   exists when it has content, so there is no empty-frame rule here: absence is the layout. */
+.research-layer { position: absolute; inset: 0; z-index: 6; }
+/* The honest empty state: the view still opens, and it says what will fill it. */
+.research-empty {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%);
+  max-width: 340px; text-align: center; color: #8fb0c2; letter-spacing: 0.04em;
+  font-size: 12px; line-height: 1.7; pointer-events: none;
+}
+.research-empty b { display: block; color: #cfe6f2; text-transform: uppercase; letter-spacing: 0.18em; font-size: 11px; margin-bottom: 8px; }
+.research-panel {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 11px 7px;
+  color: #e6f2fb;
+  background: linear-gradient(180deg, rgba(10, 22, 36, 0.9), rgba(6, 13, 23, 0.94));
+  border: 1px solid rgba(var(--rgb), 0.3);
+  backdrop-filter: blur(5px);
+  animation: appear 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.research-panel::before,
+.research-panel::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-color: rgba(var(--rgb), 0.75);
+  border-style: solid;
+  pointer-events: none;
+}
+.research-panel::before { top: 0; left: 0; border-width: 1px 0 0 1px; }
+.research-panel::after { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
+.rp-title {
+  font: 9px var(--mono);
+  letter-spacing: 0.14em;
+  /* Keep the topic's own case: the row asserts the topic it sent, and CSS
+     uppercase changed innerText into a different string. */
+  text-transform: none;
+  color: #a9c6da;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rp-body { flex: 1; min-height: 0; overflow: auto; font-size: 12px; line-height: 1.45; }
+.rp-body p { margin: 0 0 7px; color: #d6e7f4; }
+.rp-foot { font: 8px var(--mono); letter-spacing: 0.08em; color: #7f9cb0; min-height: 8px; }
+.rp-foot:empty { display: none; }
+.rp-metric { font: 22px var(--mono); color: #f2f9ff; letter-spacing: 0.02em; }
+.rp-note { color: #93aec2; font: 9px var(--mono); display: block; margin-top: 4px; }
+.rp-sources { list-style: none; margin: 0; padding: 0; font-size: 11px; }
+.rp-sources li { padding: 4px 0; border-bottom: 1px solid rgba(var(--rgb), 0.12); }
+.rp-sources a { color: #cfe9ff; text-decoration: none; }
+.rp-sources a:hover { text-decoration: underline; }
+.rp-sources small { display: block; color: #7f9cb0; font: 8px var(--mono); margin-top: 2px; }
+.rp-bars { display: grid; gap: 3px; }
+.rp-bar-row { display: grid; grid-template-columns: 34% 1fr auto; gap: 6px; align-items: center; font: 9px var(--mono); }
+.rp-bar-row small { color: #9fbcd0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-bar-row i { display: block; height: 6px; background: rgba(255, 255, 255, 0.06); }
+.rp-bar-row b { display: block; height: 6px; background: #dceeff; }
+.rp-bar-value { color: #e8f4ff; }
+.rp-media { width: 100%; height: 100%; object-fit: contain; background: #04080e; display: block; }
+.rp-media.portrait { object-fit: cover; }
+.rp-table { width: 100%; border-collapse: collapse; font: 10px var(--mono); }
+.rp-table th { text-align: left; color: #9fbcd0; font-weight: 400; padding: 2px 4px; border-bottom: 1px solid rgba(var(--rgb), 0.3); }
+.rp-table td { padding: 2px 4px; border-bottom: 1px solid rgba(var(--rgb), 0.1); }
+.rp-status { font-size: 11px; color: #cfe3f3; }
+.rp-progress { height: 3px; background: rgba(255, 255, 255, 0.08); margin-top: 6px; overflow: hidden; }
+.rp-progress i { display: block; height: 3px; background: var(--accent); transition: width 200ms ease; }
+.rp-progress.indeterminate i { width: 35%; animation: jr-rp-sweep 1.6s ease-in-out infinite; }
+@keyframes jr-rp-sweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(320%); } }
+.rp-fact { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; font-size: 11px; }
+.rp-fact small { color: #90adc2; font: 9px var(--mono); text-transform: uppercase; }
+@media (prefers-reduced-motion: reduce) { .rp-progress.indeterminate i { animation: none; width: 100%; } }
+
+/* ================================================================= 7.2.0 chrome
+   One layout contract instead of ad-hoc offsets:
+     --caption-h   how much room the docked caption strip needs at the bottom
+     --status-h    the status bar
+     --z-*         who paints above whom, once, in one place
+   Panels reserve --caption-h at the bottom, menus raise --z-menu and hide the
+   caption, so nothing can end up underneath something else. */
+:root {
+  --caption-h: 74px;
+  --status-h: 26px;
+  --z-window: 5;
+  --z-caption: 46;
+  --z-menu: 70;
+  --z-pill: 60;
+  --z-banner: 80;
+  --z-dialog: 120;
+}
+
+/* The docked strip lives in a reserved lane above the status bar and never crosses
+   into a panel, a menu or a window control. */
+#jr-caption[data-mode='docked'] {
+  bottom: calc(var(--status-h) + var(--caption-h) - 46px);
+}
+
+/* While a menu or a dialog is open the strip steps aside: menus must win. `:has()`
+   keeps this honest without every popover having to remember to tell the caption. */
+body.jr-menu-open #jr-caption,
+body.jr-dialog-open #jr-caption,
+body:has(#dockmenu:not([hidden])) #jr-caption,
+body:has(.command.open) #jr-caption,
+body:has(#jr-doctor) #jr-caption,
+body:has(#jr-server) #jr-caption,
+body:has(#jr-firstrun) #jr-caption { opacity: 0 !important; }
+
+/* Panels keep their last row clear of the caption lane — but only where the strip is
+   a corner overlay. On a narrow window the panels stack and scroll, so reserving
+   84 px inside every body just pushed content out of reach (it broke the PCB test at
+   390 px). */
+@media (min-width: 900px) {
+  .window .winbody { padding-bottom: calc(10px + var(--caption-h)); }
+  #w-settings .winbody { padding-bottom: calc(14px + var(--caption-h)); }
+}
+
+/* Dock menu and popovers always paint above the caption. */
+#dockmenu, .dockmenu, .command, .jr-toast-stack { z-index: var(--z-menu); }
+
+/* ---------------------------------------------------------------- boot banner */
+#jr-boot-banner {
+  position: fixed;
+  z-index: var(--z-banner);
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--status-h) + var(--caption-h) + 8px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 14px;
+  max-width: min(720px, calc(100% - 48px));
+  background: linear-gradient(180deg, rgba(28, 12, 14, 0.94), rgba(18, 8, 10, 0.96));
+  border: 1px solid rgba(255, 110, 130, 0.5);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  font: 400 12.5px/1.45 'Poppins', 'Segoe UI', system-ui, sans-serif;
+  color: #f6dfe4;
+}
+#jr-boot-banner[data-state='blocked'] { border-color: rgba(255, 170, 90, 0.55); }
+/* It is a status line, not a dialog: it must never eat a click meant for the app. */
+#jr-boot-banner { pointer-events: none; }
+#jr-boot-banner .jrb-actions button { pointer-events: auto; }
+/* On a narrow window the workspace scrolls under it, so it moves to the top. */
+@media (max-width: 899px) {
+  #jr-boot-banner { top: 74px; bottom: auto; left: 12px; right: 12px; transform: none; max-width: none; flex-wrap: wrap; }
+}
+#jr-boot-banner .jrb-copy { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
+#jr-boot-banner .jrb-copy b { font: 600 10.5px var(--mono); letter-spacing: 0.12em; color: #ff96a6; }
+#jr-boot-banner .jrb-copy span { color: #e9cfd5; overflow-wrap: anywhere; }
+#jr-boot-banner .jrb-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+/* -------------------------------------------------------------------- toasts */
+.jr-toast p.jr-toast-line { margin: 0 0 4px; }
+.jr-toast pre.jr-toast-body {
+  margin: 6px 0 0;
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 11px/1.5 var(--mono);
+  color: #cfe0ee;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 7px 8px;
+  border-left: 2px solid var(--accent);
+}
+.jr-toast-details {
+  margin-right: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.jr-toast-details:hover { text-decoration: underline; }
+.jr-toast[data-open='true'] { max-width: min(560px, calc(100% - 40px)); }
+
+/* ------------------------------------------------------------------- doctor */
+#jr-doctor, #jr-server, #jr-firstrun {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: grid;
+  place-items: center;
+  background: rgba(3, 7, 12, 0.62);
+  backdrop-filter: blur(3px);
+}
+#jr-doctor > *, #jr-firstrun > * {
+  width: min(680px, calc(100% - 40px));
+  max-height: min(84vh, 760px);
+  overflow: auto;
+  background: linear-gradient(160deg, rgba(11, 24, 38, 0.98), rgba(6, 13, 22, 0.99));
+  border: 1px solid var(--jr-line, rgba(85, 199, 255, 0.32));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.66);
+  padding: 18px 20px 16px;
+  font: 400 13px/1.55 'Poppins', 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
+}
+#jr-doctor header, #jr-server header, #jr-firstrun header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+#jr-doctor header b, #jr-firstrun header b { font: 600 15px 'Poppins', sans-serif; letter-spacing: 0.02em; }
+.jrd-intro, .jrd-foot { color: var(--muted, #9db6c9); font-size: 12px; margin: 0 0 10px; }
+.jrd-rows { display: grid; gap: 4px; margin: 8px 0 14px; }
+.jrd-row {
+  display: grid;
+  grid-template-columns: 16px 170px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  padding: 7px 9px;
+  border: 1px solid rgba(var(--rgb), 0.14);
+  background: rgba(8, 18, 30, 0.44);
+}
+.jrd-row i { width: 8px; height: 8px; border-radius: 50%; background: #64707c; box-shadow: 0 0 0 3px rgba(100, 112, 124, 0.15); }
+.jrd-row b { font: 500 12px 'Poppins', sans-serif; }
+.jrd-row span { color: var(--muted, #9db6c9); font: 11.5px/1.45 var(--mono); overflow-wrap: anywhere; }
+.jrd-row[data-state='ok'] i { background: #4ce0a4; box-shadow: 0 0 0 3px rgba(76, 224, 164, 0.16); }
+.jrd-row[data-state='fail'] i { background: #ff6e82; box-shadow: 0 0 0 3px rgba(255, 110, 130, 0.18); }
+.jrd-row[data-state='warn'] i, .jrd-row[data-state='skip'] i { background: #f0b45c; box-shadow: 0 0 0 3px rgba(240, 180, 92, 0.16); }
+.jrd-row[data-state='fail'] span { color: #ffc2cb; }
+.jrd-actions, .jrf-card footer, .jrs-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* ------------------------------------------------------------------- server */
+#jr-server > .jrs-shell {
+  width: min(980px, calc(100% - 40px));
+  max-height: min(88vh, 900px);
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(160deg, rgba(11, 24, 38, 0.98), rgba(6, 13, 22, 0.99));
+  border: 1px solid var(--jr-line, rgba(85, 199, 255, 0.32));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.66);
+  font: 400 13px/1.5 'Poppins', 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
+}
+.jrs-head { display: flex; align-items: center; gap: 16px; padding: 11px 15px; border-bottom: 1px solid rgba(var(--rgb), 0.2); }
+.jrs-head b { font: 600 14px 'Poppins', sans-serif; }
+.jrs-sub { color: var(--muted, #9db6c9); font: 10.5px var(--mono); letter-spacing: 0.06em; margin-left: 8px; text-transform: uppercase; }
+.jrs-tabs { display: flex; gap: 4px; margin-left: auto; }
+.jrs-tabs button {
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--muted, #9db6c9);
+  font: 11px var(--mono);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.jrs-tabs button[aria-selected='true'] { border-color: rgba(var(--rgb), 0.5); color: var(--ink); background: rgba(var(--rgb), 0.1); }
+.jrs-body { padding: 14px 15px; overflow: auto; display: grid; gap: 12px; }
+.jrs-foot { padding: 8px 15px; border-top: 1px solid rgba(var(--rgb), 0.16); color: var(--muted, #9db6c9); font: 11px var(--mono); }
+.jrs-card { border: 1px solid rgba(var(--rgb), 0.16); padding: 11px 13px; background: rgba(8, 18, 30, 0.4); }
+.jrs-card h4 { margin: 0 0 9px; font: 500 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: #b7d3e6; }
+.jrs-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.jrs-metrics div { display: grid; gap: 2px; }
+.jrs-metrics span { color: var(--muted, #9db6c9); font: 10px var(--mono); letter-spacing: 0.05em; text-transform: uppercase; }
+.jrs-metrics b { font: 500 18px 'Poppins', sans-serif; }
+.jrs-bars { display: flex; align-items: flex-end; gap: 3px; height: 60px; margin-top: 12px; }
+.jrs-bars i { flex: 1; background: linear-gradient(180deg, var(--accent), rgba(var(--rgb), 0.3)); min-width: 4px; }
+.jrs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.jrs-list li { display: flex; align-items: center; gap: 8px; font: 11.5px var(--mono); }
+.jrs-list li i { width: 7px; height: 7px; border-radius: 50%; background: #64707c; }
+.jrs-list li[data-state='ok'] i { background: #4ce0a4; }
+.jrs-list li[data-state='warn'] i { background: #f0b45c; }
+.jrs-list li span { margin-left: auto; color: var(--muted, #9db6c9); }
+.jrs-none, .jrs-loading { color: var(--muted, #9db6c9); font: 11px var(--mono); margin: 6px 0 0; }
+.jrs-empty { border: 1px dashed rgba(var(--rgb), 0.3); padding: 14px; }
+.jrs-empty b { font: 500 13px 'Poppins', sans-serif; }
+.jrs-empty pre { white-space: pre-wrap; font: 11px var(--mono); color: #ffc2cb; margin: 8px 0 0; }
+.jrs-prompt textarea {
+  width: 100%;
+  min-height: 220px;
+  background: #06121d;
+  color: var(--ink);
+  border: 1px solid rgba(var(--rgb), 0.28);
+  padding: 10px;
+  font: 12px/1.6 var(--mono);
+  resize: vertical;
+}
+.jrs-log {
+  max-height: 46vh;
+  overflow: auto;
+  background: #050d16;
+  border: 1px solid rgba(var(--rgb), 0.22);
+  padding: 10px;
+  font: 11px/1.55 var(--mono);
+  white-space: pre-wrap;
+  color: #cfe0ee;
+}
+.jrs-memories { display: grid; gap: 8px; }
+.jrs-memory { border: 1px solid rgba(var(--rgb), 0.16); padding: 9px 11px; background: rgba(8, 18, 30, 0.4); }
+.jrs-memory p { margin: 0 0 8px; font-size: 12.5px; }
+.jrs-memory .jrs-row { justify-content: flex-end; }
+
+/* ---------------------------------------------------------------- first run */
+.jrf-card { width: min(760px, calc(100% - 40px)); }
+.jrf-checks { list-style: none; margin: 6px 0 14px; padding: 0; display: grid; gap: 4px; }
+.jrf-checks li { display: flex; align-items: center; gap: 9px; font: 12px 'Poppins', sans-serif; padding: 5px 8px; border: 1px solid rgba(var(--rgb), 0.14); }
+.jrf-checks li i { width: 8px; height: 8px; border-radius: 50%; background: #64707c; }
+.jrf-checks li span { margin-left: auto; color: var(--muted, #9db6c9); font: 11px var(--mono); }
+.jrf-checks li[data-state='ok'] i { background: #4ce0a4; }
+.jrf-checks li[data-state='warn'] i { background: #f0b45c; }
+.jrf-checks li[data-state='fail'] i { background: #ff6e82; }
+.jrf-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.jrf-tile { border: 1px solid rgba(var(--rgb), 0.18); padding: 11px 12px; background: rgba(8, 18, 30, 0.45); display: grid; gap: 6px; }
+.jrf-tile h4 { margin: 0; font: 500 13px 'Poppins', sans-serif; }
+.jrf-tile p { margin: 0; color: #bcd3e3; font-size: 12px; line-height: 1.5; }
+.jrf-card footer { justify-content: space-between; }
+.jrf-card footer label { color: var(--muted, #9db6c9); font-size: 11.5px; }
+
+/* ------------------------------------------------------------------ deskview */
+.desk-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at center, rgba(15, 33, 50, 0.55), rgba(4, 9, 15, 0.9));
+}
+.desk-empty strong { font: 500 15px 'Poppins', sans-serif; color: var(--ink); }
+.desk-empty p { margin: 0; max-width: 380px; color: #b6cddd; font-size: 12.5px; line-height: 1.55; }
+.desk-empty-actions { display: flex; gap: 6px; }
+.desk-video { width: 100%; height: 100%; object-fit: contain; display: block; background: #04080e; }
+.v18-desk.screen-mode .desk-video { object-fit: contain; }
+
+/* An empty media surface, used where a placeholder photo used to sit. */
+.media-empty { display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; background: repeating-linear-gradient(135deg, rgba(30, 52, 72, 0.18) 0 8px, rgba(10, 20, 32, 0.25) 8px 16px); min-height: 120px; }
+.media-empty p { margin: 0; color: #9db6c9; font-size: 11.5px; max-width: 220px; }
+
+/* ============================================================== 7.2.0 design
+   The same HUD Rishan designed, tightened: one type scale (Poppins for prose,
+   the existing mono for data), one radius, one border, one shadow, 200 ms motion.
+   Nothing here changes layout or behaviour — it only makes the surface consistent. */
+:root {
+  --r-1: 4px;
+  --r-2: 8px;
+  --gap-1: 4px;
+  --gap-2: 8px;
+  --gap-3: 12px;
+  --shadow-1: 0 4px 18px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 14px 40px rgba(0, 0, 0, 0.55);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Prose in Poppins; data stays monospace. */
+body, .window, .settings, .winbody, .message, .command input, .toast, #jr-caption {
+  font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+}
+.window .small, .flight-panel, .mapinfo, .winfoot, code, pre, .techbtn, .foot, .jrs-list, .jrd-row span {
+  font-family: var(--mono);
+}
+
+/* Windows: consistent radius, border, shadow and a 200 ms open. */
+.window {
+  border-radius: var(--r-2);
+  border-color: rgba(var(--rgb), 0.28);
+  box-shadow: var(--shadow-2);
+  /* Fade only: a translating open animation moved the hit targets while a fast
+     click was landing (it broke the PCB routing test), and it buys nothing. */
+  animation: jr-fade-in 160ms var(--ease);
+}
+@keyframes jr-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.window:before, .window:after { display: none; } /* the corner ticks fought the radius */
+.winhead {
+  border-radius: var(--r-2) var(--r-2) 0 0;
+  padding: 6px 9px;
+  background: linear-gradient(180deg, rgba(23, 45, 66, 0.72), rgba(12, 25, 40, 0.55));
+}
+.wintitle { letter-spacing: 0.09em; }
+.winbody { padding: var(--gap-3); }
+.winfoot { border-top-color: rgba(var(--rgb), 0.16); }
+
+/* Buttons: one shape, one hover, one focus ring. */
+.techbtn {
+  border-radius: var(--r-1);
+  padding: 5px 10px;
+  transition: background 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
+}
+.techbtn:hover { background: rgba(var(--rgb), 0.12); }
+.techbtn:focus-visible, .window button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The dock and its menu. */
+.dock button {
+  border-radius: var(--r-1);
+  transition: background 160ms var(--ease), color 160ms var(--ease), border-color 160ms var(--ease);
+}
+.dockmenu {
+  border-radius: var(--r-2);
+  border: 1px solid rgba(var(--rgb), 0.28);
+  box-shadow: var(--shadow-2);
+  padding: 6px;
+  animation: jr-panel-in 160ms var(--ease);
+}
+.dockmenu button { border-radius: var(--r-1); }
+
+/* The command bar is the keyboard's front door; it should feel like one. */
+.command {
+  border-radius: var(--r-2);
+  border-color: rgba(var(--rgb), 0.35);
+  box-shadow: var(--shadow-2);
+}
+.command input { border-radius: var(--r-1); }
+
+/* The status bar: real state, readable, never decorative. */
+.foot { letter-spacing: 0.08em; }
+#jr-foot-link[data-state='online'] { color: #8ff0c4; }
+#jr-foot-link[data-state='offline'] { color: #ff9aa8; }
+#jr-foot-link[data-state='connecting'] { color: #f0c368; }
+
+/* The orb answers the voice a little more clearly than before. */
+.core.listening .outer, .core.speaking .outer { animation: jr-ring 1.6s ease-in-out infinite; }
+@keyframes jr-ring {
+  0%, 100% { opacity: 0.55; transform: scale(1); transform-origin: 100px 100px; }
+  50% { opacity: 1; transform: scale(1.035); transform-origin: 100px 100px; }
+}
+
+@keyframes jr-panel-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .window, .dockmenu, .command, .core.listening .outer, .core.speaking .outer { animation: none !important; }
+}
+
+/* Last word on the docked strip's geometry: this has to sit after the layout
+   contract above, which also sets `bottom` for [data-mode='docked']. */
+/* Small windows: the dock is centred along the bottom, and a corner strip that wraps
+   to two lines reaches into it (measured: 1000x640, caption 24,533,430x53 against a
+   dock at 581). Keep them in different bands and out of each other's horizontal
+   reach, instead of hiding the dock or moving a target under the pointer. */
+@media (max-height: 780px), (max-width: 1200px) {
+  #jr-caption[data-mode='docked'] {
+    bottom: calc(var(--status-h) + 56px);
+    max-width: min(300px, 28vw);
+  }
+}
+
+/* A02: the clock fades on activation. `.engaged` already hid it for a task; listening and
+   processing are activation too, and the reference shows no clock over the ambient core. */
+.desktop:has(.core.listening) .clock,
+.desktop:has(.core.processing) .clock { opacity: 0; }
+
+/* ============================================ caption look
+   SPEC: visible captions are bare white text with a soft shadow — not a bordered box. The box,
+   its gradient, its cut corner and the accent tick all go; the shadow is what keeps the words
+   readable over a window or a map without drawing chrome around them. */
+#jr-caption,
+#jr-caption[data-mode='docked'] {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  clip-path: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  padding: 4px 2px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 16px rgba(0, 0, 0, 0.65);
+}
+#jr-caption::before,
+#jr-caption[data-mode='docked']::before { display: none; }
+#jr-caption .jr-caption-text { color: #f6fbff; }
+#jr-caption.done { opacity: 0.92; }
+
+
+/* Vault entry (the vault design notes): a modal that exists only while it is being used.
+   Bare card, no shadow-heavy panels, matching the rest of the shell's line work. */
+.vault-entry {
+  position: fixed; inset: 0; z-index: 9000;
+  display: grid; place-items: center;
+  background: rgba(3, 9, 16, 0.62);
+  backdrop-filter: blur(3px);
+}
+.vault-card {
+  width: min(420px, calc(100vw - 48px));
+  background: #0b1420;
+  border: 1px solid rgba(120, 200, 255, 0.22);
+  border-radius: 14px;
+  padding: 20px 20px 16px;
+  color: #e6f2ff;
+  font: 13px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+.vault-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.vault-title { font-weight: 600; font-size: 15px; }
+.vault-handle {
+  font-family: ui-monospace, 'Cascadia Mono', monospace;
+  font-size: 11px; color: rgba(150, 200, 240, 0.7);
+  border: 1px solid rgba(120, 200, 255, 0.18);
+  border-radius: 999px; padding: 2px 8px;
+}
+.vault-help { margin: 8px 0 14px; color: rgba(210, 228, 244, 0.8); }
+.vault-row { display: grid; gap: 6px; margin: 4px 0 10px; }
+.vault-row span { font-size: 12px; color: rgba(180, 210, 235, 0.85); }
+.vault-input {
+  width: 100%; box-sizing: border-box;
+  background: #060d16; color: #e6f2ff;
+  border: 1px solid rgba(120, 200, 255, 0.3);
+  border-radius: 9px; padding: 9px 11px;
+  font: 13px/1.3 ui-monospace, 'Cascadia Mono', monospace;
+  letter-spacing: 0.02em;
+}
+.vault-input:focus { outline: 2px solid rgba(90, 190, 255, 0.55); outline-offset: 1px; }
+.vault-note { margin: 2px 0 14px; font-size: 11.5px; color: rgba(150, 185, 215, 0.75); }
+.vault-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.vault-actions button {
+  border-radius: 8px; padding: 7px 13px; cursor: pointer;
+  border: 1px solid rgba(120, 200, 255, 0.3);
+  background: #0d1a28; color: #d8eaff; font-size: 12.5px;
+}
+.vault-actions button[data-primary] {
+  background: rgba(64, 160, 255, 0.18);
+  border-color: rgba(120, 200, 255, 0.55);
+}
+.vault-actions button:disabled { opacity: 0.6; cursor: default; }
+.vault-error { margin: 10px 0 0; color: #ff9d9d; font-size: 12px; }
+.vault-row select {
+  width: 100%; box-sizing: border-box;
+  background: #060d16; color: #e6f2ff;
+  border: 1px solid rgba(120, 200, 255, 0.3);
+  border-radius: 9px; padding: 8px 10px; font-size: 12.5px;
+}
+.vault-row select:focus { outline: 2px solid rgba(90, 190, 255, 0.55); outline-offset: 1px; }
+
+/* Pairing fingerprint: monospace, spaced, and the loudest thing in the card, because the
+   whole security of the pairing rests on a person actually comparing it. */
+.vault-fingerprint {
+  font: 600 13px/1.5 ui-monospace, 'Cascadia Mono', monospace;
+  letter-spacing: 0.04em; color: #cdf1ff;
+  background: #060d16; border: 1px solid rgba(120, 200, 255, 0.3);
+  border-radius: 9px; padding: 10px 12px; margin: 6px 0 10px;
+  word-break: break-all; user-select: all;
+}
