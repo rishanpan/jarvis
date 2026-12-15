@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/ui-state.v1.schema.json",
+  "title": "JARVIS workspace state v1 — ui.state.get data",
+  "type": "object",
+  "required": ["active_surface", "surfaces", "windows", "layers", "camera", "profile", "capabilities", "observed_at"],
+  "additionalProperties": true,
+  "properties": {
+    "active_surface": {"type": "string", "enum": ["home", "map", "deskview", "screen", "cloud_desktop"]},
+    "surfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "status", "full_bleed"],
+        "additionalProperties": true,
+        "properties": {
+          "id": {"type": "string"},
+          "type": {"type": "string"},
+          "status": {"type": "string", "enum": ["queued", "opening", "ready", "closing", "closed", "failed"]},
+          "full_bleed": {"type": "boolean"}
+        }
+      }
+    },
+    "windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "title", "status", "minimized", "focused"],
+        "additionalProperties": true,
+        "properties": {
+          "id": {"type": "string"},
+          "type": {"type": "string"},
+          "title": {"type": "string"},
+          "status": {"type": "string", "enum": ["queued", "opening", "ready", "loading", "error", "closing", "closed", "failed"]},
+          "minimized": {"type": "boolean"},
+          "focused": {"type": "boolean"},
+          "source": {"type": ["string", "null"]},
+          "geometry": {"type": "object"}
+        }
+      }
+    },
+    "layers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["requested", "effective", "readiness"],
+        "additionalProperties": true,
+        "properties": {
+          "requested": {"type": "boolean"},
+          "effective": {"type": "boolean"},
+          "readiness": {"type": "string", "enum": ["disabled", "loading", "ready", "empty", "stale", "error", "blocked_by_policy"]},
+          "count": {"type": "integer"},
+          "source": {"type": ["string", "null"]},
+          "observed_at": {"type": "number"}
+        }
+      }
+    },
+    "camera": {
+      "type": "object",
+      "required": ["lat", "lon", "zoom", "pitch", "bearing", "mode", "effective_mode"],
+      "additionalProperties": true,
+      "properties": {
+        "lat": {"type": "number"},
+        "lon": {"type": "number"},
+        "zoom": {"type": "number"},
+        "pitch": {"type": "number"},
+        "bearing": {"type": "number"},
+        "mode": {"type": "string", "enum": ["2d", "3d"]},
+        "effective_mode": {"type": "string", "enum": ["2d", "3d"]}
+      }
+    },
+    "profile": {
+      "type": "object",
+      "required": ["theme", "persona"],
+      "additionalProperties": true,
+      "properties": {
+        "theme": {"type": "string", "enum": ["jarvis", "rose"]},
+        "persona": {"type": "string", "enum": ["jarvis", "rose"]},
+        "voice_id": {"type": ["string", "null"]}
+      }
+    },
+    "jobs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["job_id", "label", "status"],
+        "additionalProperties": true,
+        "properties": {
+          "job_id": {"type": "string"},
+          "label": {"type": "string"},
+          "status": {"type": "string", "enum": ["queued", "running", "waiting_approval", "succeeded", "failed", "cancelled", "partial"]},
+          "elapsed_ms": {"type": "integer"}
+        }
+      }
+    },
+    "capabilities": {"type": "array", "items": {"type": "string"}},
+    "observed_at": {"type": "number"}
+  }
+}

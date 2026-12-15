@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/tool-result.v2.schema.json",
+  "title": "JARVIS tool result v2 — one shape for routes, tool.call acks and job results",
+  "type": "object",
+  "required": ["ok"],
+  "additionalProperties": true,
+  "properties": {
+    "ok": {"type": "boolean"},
+    "data": {"type": "object"},
+    "tool": {"type": "string"},
+    "request_id": {"type": "string"},
+    "job_id": {"type": "string"},
+    "status": {
+      "type": "string",
+      "enum": ["queued", "running", "waiting_approval", "succeeded", "failed", "cancelled", "partial"]
+    },
+    "state_revision": {"type": "integer"},
+    "source": {"type": "string"},
+    "observed_at": {"type": "number"},
+    "stale": {"type": "boolean"},
+    "age_s": {"type": "number"},
+    "cached": {"type": "boolean"},
+    "ms": {"type": "integer"},
+    "error": {
+      "type": "object",
+      "required": ["code", "message", "safe_to_retry"],
+      "additionalProperties": true,
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "invalid_arguments", "not_configured", "upstream_unavailable",
+            "upstream_rate_limited", "timeout", "client_unavailable", "not_supported",
+            "permission_denied", "tool_limit_reached", "conflict", "internal",
+            "cancelled", "budget_exhausted", "approval_required", "untrusted_content"
+          ]
+        },
+        "message": {"type": "string"},
+        "safe_to_retry": {"type": "boolean"},
+        "retry_after_s": {"type": "number"},
+        "approval_id": {"type": "string"},
+        "expires_at": {"type": "number"}
+      }
+    }
+  }
+}

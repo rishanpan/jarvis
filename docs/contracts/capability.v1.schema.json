@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/capability.v1.schema.json",
+  "title": "JARVIS capability manifest v1 — GET /v1/capabilities",
+  "type": "object",
+  "required": ["revision", "server", "devices", "providers"],
+  "additionalProperties": true,
+  "properties": {
+    "revision": {"type": "integer"},
+    "server": {
+      "type": "object",
+      "required": ["model", "providers"],
+      "additionalProperties": true,
+      "properties": {
+        "model": {"type": ["string", "null"]},
+        "providers": {"type": "array", "items": {"type": "string"}},
+        "budget": {"type": "object"}
+      }
+    },
+    "devices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["device_id", "caps"],
+        "additionalProperties": true,
+        "properties": {
+          "device_id": {"type": "string"},
+          "client_version": {"type": ["string", "null"]},
+          "caps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ui", "system", "vision", "audio.capture", "audio.playback",
+                "files.local", "operator.pc", "desktop.cloud", "calendar", "drive",
+                "spotify", "news", "mcp"
+              ]
+            }
+          },
+          "last_seen": {"type": "number"}
+        }
+      }
+    },
+    "providers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "status"],
+        "additionalProperties": true,
+        "properties": {
+          "id": {"type": "string"},
+          "status": {"type": "string", "enum": ["ready", "unconfigured", "degraded", "unavailable", "loading", "blocked_by_policy"]},
+          "reason": {"type": ["string", "null"]},
+          "observed_at": {"type": "number"}
+        }
+      }
+    }
+  }
+}

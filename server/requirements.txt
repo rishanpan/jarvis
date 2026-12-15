@@ -1,0 +1,12 @@
+# Jarvis v6 server. Deliberately short: one web framework, one HTTP client,
+# one validation library, and a test runner. No ORM, no JWT library, no torch.
+fastapi==0.115.6
+uvicorn==0.34.0
+httpx==0.28.1
+pydantic==2.10.4
+python-multipart==0.0.20
+websockets==14.1
+
+# Test-only (installed by bootstrap, not needed to run the service)
+pytest==8.3.4
+pytest-asyncio==0.25.0

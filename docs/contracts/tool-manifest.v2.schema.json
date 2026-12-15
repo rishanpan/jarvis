@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jarvis.local/contracts/tool-manifest.v2.schema.json",
+  "title": "JARVIS tool manifest v2 — GET /v1/tools",
+  "type": "object",
+  "required": ["tools", "manifest_version", "revision"],
+  "additionalProperties": true,
+  "properties": {
+    "manifest_version": {"type": "integer", "enum": [2]},
+    "revision": {"type": "string", "description": "sha256:12 over sorted canonical name+tool_version"},
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name", "wire_name", "namespace", "tool_version", "title", "description",
+          "class", "scopes", "risk", "side_effecting", "idempotent",
+          "availability", "source", "groups", "input", "output", "timeout_s"
+        ],
+        "additionalProperties": true,
+        "properties": {
+          "name": {"type": "string", "description": "canonical namespace.action"},
+          "wire_name": {"type": "string", "description": "dots replaced by underscores"},
+          "namespace": {"type": "string"},
+          "tool_version": {"type": "string"},
+          "title": {"type": "string"},
+          "description": {"type": "string"},
+          "class": {"type": "string", "enum": ["server", "client", "mcp"]},
+          "scopes": {"type": "array", "items": {"type": "string", "enum": ["read", "control", "admin"]}},
+          "risk": {"type": "string", "enum": ["read", "control", "destructive"]},
+          "side_effecting": {"type": "boolean"},
+          "idempotent": {"type": "boolean"},
+          "capability": {"type": ["string", "null"]},
+          "availability": {"type": "string", "enum": ["ready", "unconfigured", "blocked_by_policy", "degraded", "unavailable"]},
+          "availability_reason": {"type": ["string", "null"]},
+          "source": {"type": "string"},
+          "groups": {"type": "array", "items": {"type": "string"}},
+          "input": {"type": "object"},
+          "output": {"type": "object"},
+          "timeout_s": {"type": "number"},
+          "cache_ttl_s": {"type": "number"}
+        }
+      }
+    }
+  }
+}

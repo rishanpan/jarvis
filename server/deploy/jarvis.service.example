@@ -1,0 +1,29 @@
+# Example systemd unit. Adjust paths and the user to your machine.
+[Unit]
+Description=Jarvis API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=jarvis
+Group=jarvis
+WorkingDirectory=/opt/jarvis/app/server
+EnvironmentFile=/opt/jarvis/jarvis.env
+ExecStart=/opt/jarvis/.venv/bin/python -m jarvis_v6.main
+Restart=on-failure
+RestartSec=2
+
+# Keep it in a small box: it shares the server with other things.
+CPUQuota=150%
+MemoryMax=1024M
+MemoryHigh=768M
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+ReadWritePaths=/opt/jarvis
+
+[Install]
+WantedBy=multi-user.target
