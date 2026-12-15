@@ -1,0 +1,23 @@
+Jarvis
+Copyright 2026 Rishan Pancham
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It bundles third-party files under desktop/ui/vendor and desktop/ui/fonts that
+keep their own licenses:
+
+- MapLibre GL JS (desktop/ui/vendor/maplibre-gl.*) - BSD-3-Clause
+- MediaPipe Tasks Vision runtime and object detection model
+  (desktop/ui/vendor/detect) - Apache-2.0, see LICENSE-/NOTICE-mediapipe-tasks-vision.txt
+- ONNX Runtime Web (desktop/ui/vendor/ort) - MIT
+- satellite.js (desktop/ui/vendor/satellite.min.js) - MIT
+- openWakeWord melspectrogram/embedding models and the pretrained
+  "hey_jarvis" model (desktop/ui/vendor/wakeword/*.onnx) - the pretrained
+  openWakeWord models are published under CC BY-NC-SA 4.0, NOT Apache-2.0.
+  They are only included so the app works offline; replace them if you need
+  a commercial-friendly license. jarvis-head.json is my own small classifier
+  head trained on top of the embeddings.
+- Poppins font (desktop/ui/fonts) - SIL Open Font License 1.1, see OFL.txt
+
+Map tiles, weather, news and aircraft data are fetched at runtime from their
+providers and are subject to those providers' terms.

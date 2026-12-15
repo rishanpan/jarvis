@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Rust / Tauri
+target/
+desktop/src-tauri/gen/
+desktop/src-tauri/frontend/
+desktop/src-tauri/resources/device.json
+
+# Node
+node_modules/
+
+# Local secrets and data: never commit these
+.env
+*.env
+!*.env.example
+secrets/
+data/
+*.key
+*.sqlite3
+desktop/ui/config.json
+
+# Build output
+release/
+*.log
